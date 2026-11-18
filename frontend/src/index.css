@@ -1,0 +1,315 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/newsreader";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------
+   Ladder — a paper-and-ink palette. Warm neutral surfaces, one deep
+   indigo accent, and muted signal colours for the hiring pipeline.
+------------------------------------------------------------------ */
+:root {
+  --background: #f7f6f2;
+  --foreground: #1d1f1b;
+  --card: #fcfcfa;
+  --card-foreground: #1d1f1b;
+  --popover: #ffffff;
+  --popover-foreground: #1d1f1b;
+  --primary: #38427a;
+  --primary-foreground: #ffffff;
+  --secondary: #edecE5;
+  --secondary-foreground: #2b2e28;
+  --muted: #f0efe9;
+  --muted-foreground: #73776e;
+  --accent: #edecE5;
+  --accent-foreground: #292c26;
+  --destructive: #a3483e;
+  --border: #e4e2da;
+  --input: #dcdad2;
+  --ring: #8d97c9;
+  --chart-1: #4b5f9e;
+  --chart-2: #6f5a9b;
+  --chart-3: #9c6e25;
+  --chart-4: #4b7355;
+  --chart-5: #9c4a42;
+  --radius: 0.625rem;
+
+  --sidebar: #f3f2ec;
+  --sidebar-foreground: #1d1f1b;
+  --sidebar-primary: #38427a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8e7e0;
+  --sidebar-accent-foreground: #1d1f1b;
+  --sidebar-border: #e1dfd6;
+  --sidebar-ring: #8d97c9;
+
+  --success: #4b7355;
+  --success-foreground: #ffffff;
+  --warning: #9c6e25;
+  --warning-foreground: #ffffff;
+  --info: #4b5f9e;
+  --info-foreground: #ffffff;
+
+  --stage-saved: #85897f;
+  --stage-applied: #4b5f9e;
+  --stage-screening: #6f5a9b;
+  --stage-interview: #9c6e25;
+  --stage-offer: #4b7355;
+  --stage-rejected: #9c4a42;
+
+  --ink-wash: #eeeee7;
+  --paper-line: #dedcd3;
+}
+
+.dark {
+  --background: #151614;
+  --foreground: #e9e9e1;
+  --card: #1b1d1a;
+  --card-foreground: #e9e9e1;
+  --popover: #20221e;
+  --popover-foreground: #e9e9e1;
+  --primary: #a8b2ec;
+  --primary-foreground: #1a1d2e;
+  --secondary: #262823;
+  --secondary-foreground: #e9e9e1;
+  --muted: #242622;
+  --muted-foreground: #9a9e95;
+  --accent: #272a24;
+  --accent-foreground: #e9e9e1;
+  --destructive: #e08d84;
+  --border: #2d302b;
+  --input: #363930;
+  --ring: #6d78ae;
+  --chart-1: #93a2e8;
+  --chart-2: #b3a0dc;
+  --chart-3: #d8b06c;
+  --chart-4: #8db596;
+  --chart-5: #dd938a;
+
+  --sidebar: #121311;
+  --sidebar-foreground: #e9e9e1;
+  --sidebar-primary: #a8b2ec;
+  --sidebar-primary-foreground: #1a1d2e;
+  --sidebar-accent: #242622;
+  --sidebar-accent-foreground: #e9e9e1;
+  --sidebar-border: #292c27;
+  --sidebar-ring: #6d78ae;
+
+  --success: #8db596;
+  --success-foreground: #142018;
+  --warning: #d8b06c;
+  --warning-foreground: #241b0b;
+  --info: #93a2e8;
+  --info-foreground: #131a2e;
+
+  --stage-saved: #a4a89d;
+  --stage-applied: #93a2e8;
+  --stage-screening: #b3a0dc;
+  --stage-interview: #d8b06c;
+  --stage-offer: #8db596;
+  --stage-rejected: #dd938a;
+
+  --ink-wash: #22241f;
+  --paper-line: #30332d;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --color-stage-saved: var(--stage-saved);
+  --color-stage-applied: var(--stage-applied);
+  --color-stage-screening: var(--stage-screening);
+  --color-stage-interview: var(--stage-interview);
+  --color-stage-offer: var(--stage-offer);
+  --color-stage-rejected: var(--stage-rejected);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  .hairline {
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .stage-dot {
+    background-color: var(--stage);
+  }
+
+  .stage-soft {
+    color: var(--stage);
+    background-color: color-mix(in oklab, var(--stage) 11%, transparent);
+    border-color: color-mix(in oklab, var(--stage) 22%, transparent);
+  }
+
+  .stage-bar {
+    background-color: var(--stage);
+  }
+
+  .scrollbar-subtle {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent)
+      transparent;
+  }
+
+  .scrollbar-subtle::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-subtle::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .scrollbar-subtle::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .surface-grid {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--foreground) 7%, transparent) 0.6px,
+      transparent 0.6px
+    );
+    background-size: 10px 10px;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .animate-in-soft {
+    animation: in-soft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-in-soft {
+      animation: none;
+    }
+  }
+}
+
+@keyframes in-soft {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The single orchestrated entrance for a page: header settles first,
+   then the content. Everything else stays still unless the user acts. */
+.page-enter > * {
+  animation: in-soft 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-enter > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.page-enter > *:nth-child(3) {
+  animation-delay: 85ms;
+}
+
+.page-enter > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > * {
+    animation: none;
+  }
+}
