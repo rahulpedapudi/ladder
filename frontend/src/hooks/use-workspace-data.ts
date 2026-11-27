@@ -2,14 +2,22 @@ import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { differenceInCalendarDays, startOfDay } from "date-fns"
-import { fetchApplications, updateApplication } from "@/services/applications"
 import {
-  fetchCompanies,
+  createApplication,
+  deleteApplication,
+  fetchApplications,
+  updateApplication,
+} from "@/services/applications"
+import {
   createCompany,
+  deleteCompany,
+  fetchCompanies,
   updateCompany,
 } from "@/services/companies"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { createActivity } from "@/services/activities"
+import { completeFollowUp as completeFollowUpRecord } from "@/services/followups"
 import type {
+  ActivityType,
   Application,
   ApplicationInput,
   ApplicationView,
@@ -21,23 +29,36 @@ import {
   getFollowUpPriority,
   normalizeJobType,
   normalizeStatus,
+  normalizeWorkMode,
   parseDateValue,
   statusLabel,
 } from "@/lib/format"
-import { createApplication } from "@/services/applications"
+
+export const queryKeys = {
+  applications: ["applications"] as const,
+  application: (id: string) => ["applications", id] as const,
+  companies: ["companies"] as const,
+  contacts: ["contacts"] as const,
+  activities: ["activities"] as const,
+  activityList: (applicationId?: string, limit?: number) =>
+    ["activities", applicationId ?? "all", limit ?? "all"] as const,
+  resumes: ["resumes"] as const,
+  followUps: ["follow-ups"] as const,
+  dashboard: ["dashboard"] as const,
+}
 
 export const applicationKeys = {
-  all: ["applications"] as const,
-  detail: (id: string) => ["applications", id] as const,
+  all: queryKeys.applications,
+  detail: queryKeys.application,
 }
 
 export const companyKeys = {
-  all: ["companies"] as const,
+  all: queryKeys.companies,
 }
 
 export function useApplicationsQuery() {
   return useQuery({
-    queryKey: applicationKeys.all,
+    queryKey: queryKeys.applications,
     queryFn: fetchApplications,
     staleTime: 20_000,
     retry: 1,
@@ -46,7 +67,7 @@ export function useApplicationsQuery() {
 
 export function useCompaniesQuery() {
   return useQuery({
-    queryKey: companyKeys.all,
+    queryKey: queryKeys.companies,
     queryFn: fetchCompanies,
     staleTime: 30_000,
     retry: 1,
@@ -65,8 +86,6 @@ export function getApplicationPriority(application: Application): Priority {
 export function useWorkspaceData() {
   const applicationsQuery = useApplicationsQuery()
   const companiesQuery = useCompaniesQuery()
-  const metadata = useWorkspaceStore((state) => state.applicationMeta)
-  const hiddenIds = useWorkspaceStore((state) => state.hiddenApplicationIds)
 
   const companies = useMemo(
     () => companiesQuery.data ?? [],
@@ -78,15 +97,13 @@ export function useWorkspaceData() {
   )
 
   const applications = useMemo<ApplicationView[]>(() => {
-    const hidden = new Set(hiddenIds)
     return (applicationsQuery.data ?? [])
-      .filter((application) => !hidden.has(application.id))
       .map((application) => ({
         ...application,
         status: normalizeStatus(application.status),
         jobType: normalizeJobType(application.jobType),
+        workMode: normalizeWorkMode(application.workMode) ?? null,
         company: companyById.get(application.companyId) ?? null,
-        workMode: metadata[application.id]?.workMode,
         priority: getApplicationPriority(application),
       }))
       .sort(
@@ -94,7 +111,7 @@ export function useWorkspaceData() {
           (parseDateValue(b.appliedAt)?.getTime() ?? 0) -
           (parseDateValue(a.appliedAt)?.getTime() ?? 0)
       )
-  }, [applicationsQuery.data, companyById, hiddenIds, metadata])
+  }, [applicationsQuery.data, companyById])
 
   return {
     applications,
@@ -119,18 +136,19 @@ export function useApplication(id?: string) {
   return { ...workspace, application }
 }
 
+function invalidateWorkspace(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.applications })
+  void queryClient.invalidateQueries({ queryKey: queryKeys.followUps })
+  void queryClient.invalidateQueries({ queryKey: queryKeys.activities })
+  void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
+  void queryClient.invalidateQueries({ queryKey: queryKeys.resumes })
+}
+
 type UpdateVariables = {
   id: string
   input: Partial<ApplicationInput>
   activity?: {
-    type:
-      | "status_change"
-      | "follow_up"
-      | "note"
-      | "email_sent"
-      | "email_received"
-      | "call"
-      | "interview"
+    type: ActivityType
     title: string
     description?: string
   }
@@ -138,83 +156,88 @@ type UpdateVariables = {
 
 export function useApplicationMutations() {
   const queryClient = useQueryClient()
-  const addActivity = useWorkspaceStore((state) => state.addActivity)
-  const completeFollowUpLocal = useWorkspaceStore(
-    (state) => state.completeFollowUp
-  )
-  const hideApplication = useWorkspaceStore((state) => state.hideApplication)
 
   const create = useMutation({
-    mutationFn: (input: ApplicationInput) => createApplication(input),
-    onSuccess: (id, input) => {
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
-      addActivity({
-        applicationId: id,
-        companyId: input.companyId,
-        type: normalizeStatus(input.status) === "saved" ? "note" : "applied",
-        title:
-          normalizeStatus(input.status) === "saved"
-            ? `Saved ${input.role}`
-            : `Applied to ${input.role}`,
-        description:
-          normalizeStatus(input.status) === "saved"
-            ? "Added to the pipeline as a saved role."
-            : "Application submitted.",
-      })
+    mutationFn: async (input: ApplicationInput) => {
+      const id = await createApplication(input)
+      if (id) {
+        const status = normalizeStatus(input.status)
+        await createActivity({
+          applicationId: id,
+          companyId: input.companyId,
+          type: status === "saved" ? "note" : "applied",
+          title:
+            status === "saved"
+              ? `Saved ${input.role}`
+              : `Applied to ${input.role}`,
+          description:
+            status === "saved"
+              ? "Added to the pipeline as a saved role."
+              : "Application submitted.",
+        })
+      }
+      return id
     },
+    onSuccess: () => invalidateWorkspace(queryClient),
   })
 
   const update = useMutation({
-    mutationFn: ({ id, input }: UpdateVariables) =>
-      updateApplication(id, input),
-    onSuccess: (_, variables) => {
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
-      if (variables.activity) {
-        addActivity({
-          applicationId: variables.id,
-          type: variables.activity.type,
-          title: variables.activity.title,
-          description: variables.activity.description,
+    mutationFn: async ({ id, input, activity }: UpdateVariables) => {
+      const updated = await updateApplication(id, input)
+      if (activity) {
+        const companyId =
+          input.companyId ?? updated?.companyId ?? undefined
+        await createActivity({
+          applicationId: id,
+          companyId,
+          type: activity.type,
+          title: activity.title,
+          description: activity.description,
         })
       }
+      return updated
     },
+    onSuccess: () => invalidateWorkspace(queryClient),
   })
 
   const remove = useMutation({
-    mutationFn: async (application: ApplicationView) => {
-      hideApplication(application.id)
-      return application
-    },
+    mutationFn: (application: ApplicationView) =>
+      deleteApplication(application.id).then(() => application),
     onSuccess: (application) => {
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
-      toast.success("Application removed", {
+      invalidateWorkspace(queryClient)
+      toast.success("Application deleted", {
         description: `${application.role} at ${
           application.company?.name ?? "the company"
-        } is hidden locally. The API has no delete endpoint yet.`,
+        }.`,
+      })
+    },
+    onError: (error: Error) => {
+      toast.error("Couldn't delete application", {
+        description: error.message,
       })
     },
   })
 
   const completeFollowUp = useMutation({
     mutationFn: async (application: ApplicationView) => {
-      await updateApplication(application.id, { followUpAt: "none" })
-      return application
-    },
-    onSuccess: (application) => {
-      completeFollowUpLocal({
-        applicationId: application.id,
-        companyName: application.company?.name ?? "the company",
-        role: application.role,
-        dueAt: application.followUpAt,
-      })
-      addActivity({
+      if (application.followUpId) {
+        await completeFollowUpRecord(application.followUpId)
+      } else {
+        await updateApplication(application.id, { followUpAt: "none" })
+      }
+      await createActivity({
         applicationId: application.id,
         companyId: application.companyId,
         type: "follow_up",
-        title: `Followed up with ${application.company?.name ?? "the company"}`,
+        title: `Followed up with ${
+          application.company?.name ?? "the company"
+        }`,
         description: `Marked complete for ${application.role}.`,
       })
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      return application
+    },
+    onSuccess: (application) => {
+      invalidateWorkspace(queryClient)
       toast.success("Follow-up complete", {
         description: `Logged for ${application.role}.`,
       })
@@ -235,10 +258,7 @@ export function useApplicationMutations() {
       status: string
     }) => {
       await updateApplication(application.id, { status })
-      return { application, status }
-    },
-    onSuccess: ({ application, status }) => {
-      addActivity({
+      await createActivity({
         applicationId: application.id,
         companyId: application.companyId,
         type: "status_change",
@@ -247,7 +267,10 @@ export function useApplicationMutations() {
           application.company?.name ?? "the company"
         }.`,
       })
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      return { application, status }
+    },
+    onSuccess: ({ application, status }) => {
+      invalidateWorkspace(queryClient)
       toast.success(`Moved to ${statusLabel(status)}`, {
         description: `${application.role} at ${
           application.company?.name ?? "Company"
@@ -268,25 +291,23 @@ export function useApplicationMutations() {
       status: string
     }) => {
       await Promise.all(
-        applications.map((application) =>
-          updateApplication(application.id, { status })
-        )
+        applications.map(async (application) => {
+          await updateApplication(application.id, { status })
+          await createActivity({
+            applicationId: application.id,
+            companyId: application.companyId,
+            type: "status_change",
+            title: `Moved to ${statusLabel(status)}`,
+            description: `${application.role} at ${
+              application.company?.name ?? "the company"
+            }.`,
+          })
+        })
       )
       return { applications, status }
     },
     onSuccess: ({ applications, status }) => {
-      applications.forEach((application) => {
-        addActivity({
-          applicationId: application.id,
-          companyId: application.companyId,
-          type: "status_change",
-          title: `Moved to ${statusLabel(status)}`,
-          description: `${application.role} at ${
-            application.company?.name ?? "the company"
-          }.`,
-        })
-      })
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      invalidateWorkspace(queryClient)
       toast.success(
         `${applications.length} application${
           applications.length === 1 ? "" : "s"
@@ -316,7 +337,8 @@ export function useCompanyMutations() {
   const create = useMutation({
     mutationFn: (input: CompanyInput) => createCompany(input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyKeys.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
   })
 
@@ -324,11 +346,22 @@ export function useCompanyMutations() {
     mutationFn: ({ id, input }: { id: string; input: Partial<CompanyInput> }) =>
       updateCompany(id, input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: companyKeys.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
   })
 
-  return { create, update }
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteCompany(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.companies })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.applications })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.contacts })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+
+  return { create, update, remove }
 }
 
 export function useCompanyMap(): Map<string, Company> {

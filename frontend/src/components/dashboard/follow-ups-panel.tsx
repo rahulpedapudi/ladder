@@ -35,7 +35,8 @@ export function FollowUpsPanel({
           variant="ghost"
           size="sm"
           className="h-7 px-2 text-xs"
-          nativeButton={false} render={<Link to="/follow-ups" />}
+          nativeButton={false}
+          render={<Link to="/follow-ups" />}
         >
           View all
           <ArrowUpRight className="size-3.5" />
@@ -53,7 +54,8 @@ export function FollowUpsPanel({
             <Button
               variant="outline"
               size="sm"
-              nativeButton={false} render={<Link to="/applications" />}
+              nativeButton={false}
+              render={<Link to="/applications" />}
             >
               Open applications
             </Button>

@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, SelectField } from "@/components/common/field"
-import { useApplicationMutations, useWorkspaceData } from "@/hooks/use-workspace-data"
+import { useFollowUpMutations } from "@/hooks/use-follow-ups"
+import { useWorkspaceData } from "@/hooks/use-workspace-data"
 import { formatDate, todayInput } from "@/lib/format"
 
 const schema = z.object({
@@ -33,7 +34,7 @@ export function ScheduleFollowUpDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { applications } = useWorkspaceData()
-  const { update } = useApplicationMutations()
+  const { schedule } = useFollowUpMutations()
   const options = useMemo(
     () =>
       applications.filter(
@@ -62,16 +63,9 @@ export function ScheduleFollowUpDialog({
     )
     if (!application) return
     try {
-      await update.mutateAsync({
-        id: application.id,
-        input: { followUpAt: values.followUpAt },
-        activity: {
-          type: "follow_up",
-          title: `Follow-up scheduled for ${formatDate(values.followUpAt)}`,
-          description: `${application.role} at ${
-            application.company?.name ?? "the company"
-          }.`,
-        },
+      await schedule.mutateAsync({
+        application,
+        dueAt: values.followUpAt,
       })
       toast.success("Follow-up scheduled", {
         description: `${
@@ -141,9 +135,9 @@ export function ScheduleFollowUpDialog({
             </Button>
             <Button
               type="submit"
-              disabled={update.isPending || options.length === 0}
+              disabled={schedule.isPending || options.length === 0}
             >
-              {update.isPending && (
+              {schedule.isPending && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
               Schedule

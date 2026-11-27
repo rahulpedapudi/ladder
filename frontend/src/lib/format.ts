@@ -6,7 +6,7 @@ import {
   parseISO,
   startOfDay,
 } from "date-fns"
-import type { ApplicationStatus, Priority } from "@/types"
+import type { ApplicationStatus, Priority, WorkMode } from "@/types"
 import { APPLICATION_STATUSES, JOB_TYPES, STATUS_LABELS } from "./constants"
 
 export function parseDateValue(value?: string | null): Date | null {
@@ -86,7 +86,7 @@ export function statusLabel(status: string): string {
   return STATUS_LABELS[normalizeStatus(status)]
 }
 
-export function normalizeJobType(value: string): string {
+export function normalizeJobType(value?: string | null): string {
   const lower = value?.toLowerCase() ?? ""
   const match = JOB_TYPES.find((type) => type.toLowerCase() === lower)
   if (match) return match
@@ -96,7 +96,7 @@ export function normalizeJobType(value: string): string {
   return "Full-time"
 }
 
-export function normalizeSource(value: string): string {
+export function normalizeSource(value?: string | null): string {
   const lower = value?.toLowerCase() ?? ""
   if (lower.includes("linkedin")) return "LinkedIn"
   if (lower.includes("referral")) return "Referral"
@@ -106,10 +106,19 @@ export function normalizeSource(value: string): string {
   return value || "Other"
 }
 
+export function normalizeWorkMode(value?: string | null): WorkMode | null {
+  const lower = value?.toLowerCase() ?? ""
+  if (!lower) return null
+  if (lower.includes("remote")) return "Remote"
+  if (lower.includes("hybrid")) return "Hybrid"
+  if (lower.includes("site") || lower.includes("office")) return "On-site"
+  return null
+}
+
 export function formatSalary(
-  amount: number,
+  amount: number | null | undefined,
   currency = "INR",
-  jobType?: string
+  jobType?: string | null
 ): string {
   if (!amount || Number.isNaN(amount)) return "Not listed"
   let formatted: string

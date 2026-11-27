@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -9,7 +8,6 @@ import {
   Laptop,
   List,
   Moon,
-  RotateCcw,
   Sun,
   Wifi,
   WifiOff,
@@ -17,7 +15,6 @@ import {
 import { toast } from "sonner"
 import { PageHeader } from "@/components/common/page-header"
 import { SectionCard } from "@/components/common/section-card"
-import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { Field } from "@/components/common/field"
 import { Kbd } from "@/components/common/kbd"
 import { modKeyLabel } from "@/lib/platform"
@@ -25,9 +22,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { useTheme } from "@/components/theme-provider"
-import { fetchHealth } from "@/services/applications"
+import { fetchHealth } from "@/services/health"
 import { useUIStore } from "@/stores/use-ui-store"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
 import { API_BASE } from "@/lib/constants"
 import { cn } from "@/lib/utils"
 
@@ -55,8 +51,6 @@ export function SettingsPage() {
   )
   const viewMode = useUIStore((state) => state.viewMode)
   const setViewMode = useUIStore((state) => state.setViewMode)
-  const resetLocalData = useWorkspaceStore((state) => state.resetLocalData)
-  const [resetOpen, setResetOpen] = useState(false)
 
   const health = useQuery({
     queryKey: ["health"],
@@ -79,7 +73,7 @@ export function SettingsPage() {
     <div className="space-y-4 page-enter">
       <PageHeader
         title="Settings"
-        description="Profile, appearance and the data behind this workspace."
+        description="Profile, appearance and the API behind this workspace."
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,1fr)]">
@@ -254,15 +248,28 @@ export function SettingsPage() {
                 label="Companies"
                 status={health.isSuccess ? "api" : "offline"}
               />
-              <ConnectionRow label="Contacts" status="local" />
-              <ConnectionRow label="Activity history" status="local" />
-              <ConnectionRow label="Follow-up completion" status="local" />
+              <ConnectionRow
+                label="Contacts"
+                status={health.isSuccess ? "api" : "offline"}
+              />
+              <ConnectionRow
+                label="Activity history"
+                status={health.isSuccess ? "api" : "offline"}
+              />
+              <ConnectionRow
+                label="Follow-ups"
+                status={health.isSuccess ? "api" : "offline"}
+              />
+              <ConnectionRow
+                label="Dashboard stats"
+                status={health.isSuccess ? "api" : "offline"}
+              />
             </div>
             {health.isError && (
               <p className="mt-4 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
                 <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
-                Start the backend on port 3000. Applications and companies load
-                from the API; the other data stays in this browser.
+                Start the backend on port 3000. Every page reads and writes
+                through the API.
               </p>
             )}
           </SectionCard>
@@ -300,41 +307,9 @@ export function SettingsPage() {
             </dl>
           </SectionCard>
 
-          <SectionCard
-            title="Local data"
-            description="Contacts, activity history, work mode and completed follow-ups are stored in this browser."
-          >
-            <p className="text-xs leading-5 text-muted-foreground">
-              Clearing local data removes those records along with locally
-              hidden applications. Applications and companies in the API are
-              untouched.
-            </p>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="mt-3"
-              onClick={() => setResetOpen(true)}
-            >
-              <RotateCcw className="size-3.5" />
-              Clear local data
-            </Button>
-          </SectionCard>
         </div>
       </div>
 
-      <ConfirmDialog
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title="Clear local data?"
-        description="Contacts, activity history, work mode tags, completed follow-ups and locally hidden applications will be cleared from this browser. API records stay in place. Demo contacts and activity may be seeded again on the next load."
-        confirmLabel="Clear local data"
-        destructive
-        onConfirm={() => {
-          resetLocalData()
-          toast.success("Local data cleared")
-          setResetOpen(false)
-        }}
-      />
     </div>
   )
 }

@@ -20,7 +20,7 @@ export function ErrorState({
         <h3 className="font-heading text-xl tracking-[-0.015em]">{title}</h3>
         <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
           {description ??
-            "Start the backend on port 3000 and try again. Applications and companies come from the API; contacts and activity history are stored locally."}
+            "Start the backend on port 3000 and try again. Every page loads its data from the API."}
         </p>
       </div>
       {onRetry && (

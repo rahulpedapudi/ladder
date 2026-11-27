@@ -144,8 +144,8 @@ export function ApplicationsPage() {
       .sort((a, b) => {
         if (sort.startsWith("salary")) {
           return sort === "salary-desc"
-            ? b.salary - a.salary
-            : a.salary - b.salary
+            ? (b.salary ?? 0) - (a.salary ?? 0)
+            : (a.salary ?? 0) - (b.salary ?? 0)
         }
         const aDate = parseDateValue(a.appliedAt)?.getTime() ?? 0
         const bDate = parseDateValue(b.appliedAt)?.getTime() ?? 0
@@ -483,7 +483,7 @@ export function ApplicationsPage() {
           deleteTarget
             ? `${deleteTarget.role} at ${
                 deleteTarget.company?.name ?? "this company"
-              } will be hidden from Ladder in this browser. The API does not expose a delete endpoint yet, so the database record stays in place.`
+              } will be deleted along with its follow-ups and activity history.`
             : ""
         }
         confirmLabel="Delete application"

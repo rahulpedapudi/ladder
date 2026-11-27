@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import {
   Building2,
   CalendarClock,
+  FileText,
   LayoutDashboard,
   Moon,
   Plus,
@@ -123,6 +124,13 @@ export function CommandPalette() {
             >
               <BriefcaseBusiness className="size-4 text-muted-foreground" />
               Applications
+            </CommandItem>
+            <CommandItem
+              value="resumes versions cvs pdfs"
+              onSelect={() => run(() => navigate("/resumes"))}
+            >
+              <FileText className="size-4 text-muted-foreground" />
+              Resumes
             </CommandItem>
             <CommandItem
               value="companies directory"

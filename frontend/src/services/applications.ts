@@ -4,17 +4,32 @@ import type { Application, ApplicationInput } from "@/types"
 type ListResponse = {
   success: boolean
   data: Application[]
+  meta?: {
+    total: number
+    page: number
+    pageSize: number
+    pageCount: number
+  }
+}
+
+type ItemResponse = {
+  success: boolean
+  data: Application
 }
 
 type IdResponse = {
   success: boolean
-  message?: string
-  id?: unknown
+  data?: { id?: unknown }
 }
 
 export async function fetchApplications(): Promise<Application[]> {
   const response = await apiRequest<ListResponse>("/applications")
   return response.data ?? []
+}
+
+export async function fetchApplication(id: string): Promise<Application> {
+  const response = await apiRequest<ItemResponse>(`/applications/${id}`)
+  return response.data
 }
 
 export async function createApplication(
@@ -24,19 +39,22 @@ export async function createApplication(
     method: "POST",
     body: JSON.stringify(input),
   })
-  return extractId(response.id)
+  return extractId(response.data)
 }
 
 export async function updateApplication(
   id: string,
   input: Partial<ApplicationInput>
-): Promise<void> {
-  await apiRequest<{ success: boolean }>(`/applications/${id}`, {
+): Promise<Application | undefined> {
+  const response = await apiRequest<ItemResponse>(`/applications/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),
   })
+  return response.data
 }
 
-export async function fetchHealth(): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>("/health")
+export async function deleteApplication(id: string): Promise<void> {
+  await apiRequest<IdResponse>(`/applications/${id}`, {
+    method: "DELETE",
+  })
 }

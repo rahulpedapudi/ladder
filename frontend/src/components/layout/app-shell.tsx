@@ -4,7 +4,6 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ApplicationFormDialog } from "@/components/applications/application-form-dialog"
 import { CommandPalette } from "@/components/command-palette"
-import { useWorkspaceSeed } from "@/hooks/use-workspace-seed"
 import { useUIStore } from "@/stores/use-ui-store"
 import { cn } from "@/lib/utils"
 import { MobileMenu } from "./mobile-menu"
@@ -62,7 +61,6 @@ function RouteFallback() {
 
 export function AppShell() {
   const collapsed = useUIStore((state) => state.sidebarCollapsed)
-  useWorkspaceSeed()
 
   return (
     <TooltipProvider>

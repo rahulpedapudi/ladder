@@ -22,6 +22,11 @@ const CompaniesPage = lazy(() =>
     default: module.CompaniesPage,
   }))
 )
+const ResumesPage = lazy(() =>
+  import("@/pages/ResumesPage").then((module) => ({
+    default: module.ResumesPage,
+  }))
+)
 const CompanyDetailsPage = lazy(() =>
   import("@/pages/CompanyDetailsPage").then((module) => ({
     default: module.CompanyDetailsPage,
@@ -61,6 +66,7 @@ export function App() {
         />
         <Route path="/companies" element={<CompaniesPage />} />
         <Route path="/companies/:id" element={<CompanyDetailsPage />} />
+        <Route path="/resumes" element={<ResumesPage />} />
         <Route path="/contacts" element={<ContactsPage />} />
         <Route path="/follow-ups" element={<FollowUpsPage />} />
         <Route path="/settings" element={<SettingsPage />} />

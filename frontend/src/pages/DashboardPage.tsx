@@ -19,9 +19,7 @@ export function DashboardPage() {
   const data = useDashboardData()
   const profile = useUIStore((state) => state.profile)
   const setCommandOpen = useUIStore((state) => state.setCommandOpen)
-  const openApplicationForm = useUIStore(
-    (state) => state.openApplicationForm
-  )
+  const openApplicationForm = useUIStore((state) => state.openApplicationForm)
 
   const now = new Date()
   const firstName = profile.name.split(" ")[0] || profile.name
@@ -53,7 +51,7 @@ export function DashboardPage() {
         }`
 
   return (
-    <div className="space-y-5 page-enter">
+    <div className="page-enter space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="font-heading text-[2.1rem] leading-[1.08] font-normal tracking-[-0.03em] text-balance sm:text-[2.5rem]">
@@ -101,10 +99,7 @@ export function DashboardPage() {
           <StatRail stats={data.stats} />
 
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
-            <PipelinePanel
-              counts={data.stageCounts}
-              total={data.stats.total}
-            />
+            <PipelinePanel counts={data.stageCounts} total={data.stats.total} />
             <FollowUpsPanel
               followUps={data.upcomingFollowUps}
               totalDue={data.followUps.length}

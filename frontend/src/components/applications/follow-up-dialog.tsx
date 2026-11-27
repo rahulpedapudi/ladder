@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/common/field"
-import { useApplicationMutations } from "@/hooks/use-workspace-data"
+import { useFollowUpMutations } from "@/hooks/use-follow-ups"
 import { formatDate, todayInput, toDateInput } from "@/lib/format"
 import type { ApplicationView } from "@/types"
 
@@ -34,7 +34,7 @@ export function FollowUpDialog({
   onOpenChange: (open: boolean) => void
   application: ApplicationView
 }) {
-  const { update } = useApplicationMutations()
+  const { schedule, reschedule } = useFollowUpMutations()
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { followUpAt: todayInput() },
@@ -50,17 +50,18 @@ export function FollowUpDialog({
   async function onSubmit(values: FormValues) {
     const dateLabel = formatDate(values.followUpAt)
     try {
-      await update.mutateAsync({
-        id: application.id,
-        input: { followUpAt: values.followUpAt },
-        activity: {
-          type: "follow_up",
-          title: `Follow-up scheduled for ${dateLabel}`,
-          description: `${application.role} at ${
-            application.company?.name ?? "the company"
-          }.`,
-        },
-      })
+      if (application.followUpId) {
+        await reschedule.mutateAsync({
+          followUpId: application.followUpId,
+          application,
+          dueAt: values.followUpAt,
+        })
+      } else {
+        await schedule.mutateAsync({
+          application,
+          dueAt: values.followUpAt,
+        })
+      }
       toast.success("Follow-up scheduled", {
         description: `${dateLabel} for ${application.role}.`,
       })
@@ -72,6 +73,8 @@ export function FollowUpDialog({
       })
     }
   }
+
+  const pending = schedule.isPending || reschedule.isPending
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -109,10 +112,8 @@ export function FollowUpDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={update.isPending}>
-              {update.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
-              )}
+            <Button type="submit" disabled={pending}>
+              {pending && <Loader2 className="size-3.5 animate-spin" />}
               Save date
             </Button>
           </DialogFooter>

@@ -18,7 +18,7 @@ import { Field } from "@/components/common/field"
 import { SelectField } from "@/components/common/field"
 import { ACTIVITY_LABELS } from "@/lib/constants"
 import { todayInput } from "@/lib/format"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useCreateActivity } from "@/hooks/use-activities"
 import type { ActivityType } from "@/types"
 
 const activityTypes: ActivityType[] = [
@@ -66,7 +66,7 @@ export function AddActivityDialog({
   applicationId: string
   companyId: string
 }) {
-  const addActivity = useWorkspaceStore((state) => state.addActivity)
+  const createActivity = useCreateActivity()
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -88,17 +88,24 @@ export function AddActivityDialog({
     }
   }, [open, form])
 
-  function onSubmit(values: FormValues) {
-    addActivity({
-      applicationId,
-      companyId,
-      type: values.type,
-      title: values.title,
-      description: values.description,
-      occurredAt: new Date(`${values.occurredAt}T12:00:00`).toISOString(),
-    })
-    toast.success("Activity added")
-    onOpenChange(false)
+  async function onSubmit(values: FormValues) {
+    try {
+      await createActivity.mutateAsync({
+        applicationId,
+        companyId,
+        type: values.type,
+        title: values.title,
+        description: values.description,
+        occurredAt: new Date(`${values.occurredAt}T12:00:00`).toISOString(),
+      })
+      toast.success("Activity added")
+      onOpenChange(false)
+    } catch (error) {
+      toast.error("Couldn't add activity", {
+        description:
+          error instanceof Error ? error.message : "Something went wrong.",
+      })
+    }
   }
 
   return (
@@ -107,8 +114,8 @@ export function AddActivityDialog({
         <DialogHeader>
           <DialogTitle className="text-lg">Add activity</DialogTitle>
           <DialogDescription>
-            Log a note, email, call or interview for this application. Activity
-            history is stored locally in this browser for now.
+            Log a note, email, call or interview for this application. The
+            entry is saved to your timeline.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -165,7 +172,9 @@ export function AddActivityDialog({
             >
               Cancel
             </Button>
-            <Button type="submit">Add activity</Button>
+            <Button type="submit" disabled={createActivity.isPending}>
+              {createActivity.isPending ? "Adding…" : "Add activity"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, FormSection, SelectField } from "@/components/common/field"
 import { useApplicationMutations, useCompanyMutations, useWorkspaceData } from "@/hooks/use-workspace-data"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useResumesQuery } from "@/hooks/use-resumes"
 import { useUIStore } from "@/stores/use-ui-store"
 import {
   APPLICATION_STATUSES,
@@ -34,7 +34,7 @@ import {
   todayInput,
   toDateInput,
 } from "@/lib/format"
-import type { ApplicationInput, ApplicationStatus, JobType, WorkMode } from "@/types"
+import type { ApplicationInput, ApplicationStatus, JobType } from "@/types"
 
 const NEW_COMPANY = "__new__"
 
@@ -84,6 +84,7 @@ const schema = z
     appliedAt: z.string().min(1, "Choose the application date"),
     followUpAt: z.string().optional(),
     workMode: z.string().optional(),
+    resumeId: z.string().optional(),
     notes: z.string().max(5000, "Keep notes under 5,000 characters").optional(),
   })
   .superRefine((values, context) => {
@@ -117,10 +118,11 @@ export function ApplicationFormDialog() {
   )
   const close = useUIStore((state) => state.closeApplicationForm)
   const { applications, companies, isLoading } = useWorkspaceData()
+  const resumesQuery = useResumesQuery()
+  const resumes = resumesQuery.data ?? []
   const application = applications.find((item) => item.id === applicationId)
   const { create, update } = useApplicationMutations()
   const companyMutations = useCompanyMutations()
-  const setWorkMode = useWorkspaceStore((state) => state.setWorkMode)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm<FormValues>({
@@ -145,6 +147,7 @@ export function ApplicationFormDialog() {
         appliedAt: toDateInput(application.appliedAt) || todayInput(),
         followUpAt: toDateInput(application.followUpAt),
         workMode: application.workMode ?? "",
+        resumeId: application.resumeId ?? "",
         notes: application.notes ?? "",
       })
     } else {
@@ -184,12 +187,14 @@ export function ApplicationFormDialog() {
         role: values.role.trim(),
         jobUrl: values.jobUrl?.trim() ?? "",
         jobType: values.jobType,
+        workMode: values.workMode || undefined,
         salary: Math.round(Number(values.salary) || 0),
         currency: values.currency,
         status: asDraft ? "saved" : values.status,
         source: values.source,
         appliedAt: values.appliedAt,
         followUpAt: values.followUpAt || "none",
+        resumeId: values.resumeId || null,
         notes: values.notes?.trim() ?? "",
       }
 
@@ -208,11 +213,6 @@ export function ApplicationFormDialog() {
               }
             : undefined,
         })
-        if (values.workMode) {
-          setWorkMode(applicationId, values.workMode as WorkMode)
-        } else {
-          setWorkMode(applicationId, undefined)
-        }
         toast.success("Application updated", {
           description: `${payload.role} at ${
             companies.find((company) => company.id === companyId)?.name ??
@@ -221,13 +221,7 @@ export function ApplicationFormDialog() {
           }`,
         })
       } else {
-        const id = await create.mutateAsync(payload)
-        if (id) {
-          setWorkMode(
-            id,
-            values.workMode ? (values.workMode as WorkMode) : undefined
-          )
-        }
+        await create.mutateAsync(payload)
         toast.success(asDraft ? "Draft saved" : "Application added", {
           description: `${payload.role} at ${
             companies.find((company) => company.id === companyId)?.name ??
@@ -502,16 +496,27 @@ export function ApplicationFormDialog() {
                   />
                 </Field>
 
-                <Field
-                  label="Work mode"
-                  htmlFor="workMode"
-                  hint="Saved locally"
-                >
+                <Field label="Work mode" htmlFor="workMode">
                   <SelectField id="workMode" {...form.register("workMode")}>
                     <option value="">Not specified</option>
                     {WORK_MODES.map((mode) => (
                       <option key={mode} value={mode}>
                         {mode}
+                      </option>
+                    ))}
+                  </SelectField>
+                </Field>
+
+                <Field
+                  label="Resume version"
+                  htmlFor="resumeId"
+                  hint="Optional"
+                >
+                  <SelectField id="resumeId" {...form.register("resumeId")}>
+                    <option value="">Not linked</option>
+                    {resumes.map((resume) => (
+                      <option key={resume.id} value={resume.id}>
+                        {resume.label}
                       </option>
                     ))}
                   </SelectField>
@@ -592,6 +597,7 @@ function emptyValues(): FormValues {
     appliedAt: todayInput(),
     followUpAt: "",
     workMode: "",
+    resumeId: "",
     notes: "",
   }
 }

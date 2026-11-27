@@ -6,15 +6,24 @@ type ListResponse = {
   data: Company[]
 }
 
+type ItemResponse = {
+  success: boolean
+  data: Company
+}
+
 type IdResponse = {
   success: boolean
-  message?: string
-  id?: unknown
+  data?: { id?: unknown }
 }
 
 export async function fetchCompanies(): Promise<Company[]> {
   const response = await apiRequest<ListResponse>("/companies")
   return response.data ?? []
+}
+
+export async function fetchCompany(id: string): Promise<Company> {
+  const response = await apiRequest<ItemResponse>(`/companies/${id}`)
+  return response.data
 }
 
 export async function createCompany(
@@ -24,15 +33,22 @@ export async function createCompany(
     method: "POST",
     body: JSON.stringify(input),
   })
-  return extractId(response.id)
+  return extractId(response.data)
 }
 
 export async function updateCompany(
   id: string,
   input: Partial<CompanyInput>
-): Promise<void> {
-  await apiRequest<{ success: boolean }>(`/companies/${id}`, {
+): Promise<Company | undefined> {
+  const response = await apiRequest<ItemResponse>(`/companies/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),
+  })
+  return response.data
+}
+
+export async function deleteCompany(id: string): Promise<void> {
+  await apiRequest<IdResponse>(`/companies/${id}`, {
+    method: "DELETE",
   })
 }

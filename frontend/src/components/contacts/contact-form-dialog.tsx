@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, SelectField } from "@/components/common/field"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useContactMutations } from "@/hooks/use-contacts"
 import { useCompaniesQuery } from "@/hooks/use-workspace-data"
 import type { Contact } from "@/types"
 
@@ -64,8 +64,7 @@ export function ContactFormDialog({
   defaultCompanyId?: string
 }) {
   const companies = useCompaniesQuery().data ?? []
-  const addContact = useWorkspaceStore((state) => state.addContact)
-  const updateContact = useWorkspaceStore((state) => state.updateContact)
+  const { create, update } = useContactMutations()
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -91,29 +90,41 @@ export function ContactFormDialog({
     })
   }, [open, contact, defaultCompanyId, form])
 
-  function onSubmit(values: FormValues) {
-    if (contact) {
-      updateContact(contact.id, {
-        ...values,
-        linkedinUrl: values.linkedinUrl || undefined,
-        notes: values.notes || undefined,
-      })
-      toast.success("Contact updated", { description: values.name })
-    } else {
-      addContact({
-        ...values,
-        linkedinUrl: values.linkedinUrl || undefined,
-        notes: values.notes || undefined,
-      })
-      toast.success("Contact added", {
-        description: `${values.name} is now connected to ${
-          companies.find((company) => company.id === values.companyId)?.name ??
-          "the company"
-        }.`,
+  async function onSubmit(values: FormValues) {
+    try {
+      if (contact) {
+        await update.mutateAsync({
+          id: contact.id,
+          input: {
+            ...values,
+            linkedinUrl: values.linkedinUrl || undefined,
+            notes: values.notes || undefined,
+          },
+        })
+        toast.success("Contact updated", { description: values.name })
+      } else {
+        await create.mutateAsync({
+          ...values,
+          linkedinUrl: values.linkedinUrl || undefined,
+          notes: values.notes || undefined,
+        })
+        toast.success("Contact added", {
+          description: `${values.name} is now connected to ${
+            companies.find((company) => company.id === values.companyId)
+              ?.name ?? "the company"
+          }.`,
+        })
+      }
+      onOpenChange(false)
+    } catch (error) {
+      toast.error("Couldn't save contact", {
+        description:
+          error instanceof Error ? error.message : "Something went wrong.",
       })
     }
-    onOpenChange(false)
   }
+
+  const pending = create.isPending || update.isPending
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -123,8 +134,8 @@ export function ContactFormDialog({
             {contact ? "Edit contact" : "Add contact"}
           </DialogTitle>
           <DialogDescription>
-            Contacts live in this browser until the API exposes contact
-            endpoints.
+            Keep recruiters and hiring managers connected to the company you
+            applied through.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -225,8 +236,15 @@ export function ContactFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={companies.length === 0}>
-              {contact ? "Save changes" : "Add contact"}
+            <Button
+              type="submit"
+              disabled={companies.length === 0 || pending}
+            >
+              {pending
+                ? "Saving…"
+                : contact
+                  ? "Save changes"
+                  : "Add contact"}
             </Button>
           </DialogFooter>
         </form>

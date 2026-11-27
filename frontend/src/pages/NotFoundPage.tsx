@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 
 export function NotFoundPage() {
   return (
-    <div className="space-y-4 page-enter">
+    <div className="page-enter space-y-4">
       <h1 className="font-heading text-3xl tracking-[-0.025em]">
         Page not found
       </h1>

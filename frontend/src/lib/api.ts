@@ -20,13 +20,16 @@ export async function apiRequest<T>(
   init?: RequestInit
 ): Promise<T> {
   const url = `${API_BASE}${path}`
+  // FormData needs the browser-generated multipart boundary, so the explicit
+  // JSON content-type is only added for other bodies.
+  const isFormData = init?.body instanceof FormData
   let response: Response
 
   try {
     response = await fetch(url, {
       ...init,
       headers: {
-        "Content-Type": "application/json",
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...init?.headers,
       },
     })

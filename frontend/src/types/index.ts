@@ -1,10 +1,5 @@
 export type ApplicationStatus =
-  | "saved"
-  | "applied"
-  | "screening"
-  | "interview"
-  | "offer"
-  | "rejected"
+  "saved" | "applied" | "screening" | "interview" | "offer" | "rejected"
 
 export type JobType = "Internship" | "Full-time" | "Contract"
 
@@ -13,8 +8,9 @@ export type WorkMode = "Remote" | "Hybrid" | "On-site"
 export type Priority = "high" | "medium" | "low"
 
 /**
- * Mirrors the applications table in the backend.
- * `salary` is a plain integer; the currency tells us how to render it.
+ * Mirrors the applications table in the backend. `jobType`, `workMode` and
+ * `source` are stored in canonical lowercase form by the API and normalized
+ * for display by the UI.
  */
 export type Application = {
   id: string
@@ -22,13 +18,30 @@ export type Application = {
   role: string
   jobUrl: string | null
   jobType: string
-  salary: number
+  workMode: string | null
+  salary: number | null
   currency: string
   status: string
-  source: string
+  source: string | null
   appliedAt: string
-  followUpAt: string
+  followUpAt: string | null
+  resumeId: string | null
+  /** The resume version mapped to this application, if any. */
+  resume: { id: string; label: string; fileName: string } | null
   notes: string | null
+  followUpId?: string | null
+}
+
+export type Resume = {
+  id: string
+  label: string
+  fileName: string
+  storageKey: string
+  sizeBytes: number
+  notes: string | null
+  createdAt: string
+  /** How many applications currently use this version. */
+  usageCount: number
 }
 
 /** Mirrors the companies table in the backend. */
@@ -45,19 +58,20 @@ export type ApplicationInput = {
   role: string
   jobUrl: string
   jobType: string
+  workMode?: string
   salary: number
   currency: string
   status: string
   source: string
   appliedAt: string
   followUpAt: string
+  resumeId?: string | null
   notes: string
 }
 
-/** An application joined with its company, plus local-only metadata. */
+/** An application joined with its company, plus derived metadata. */
 export type ApplicationView = Application & {
   company: Company | null
-  workMode?: WorkMode
   priority: Priority
 }
 
@@ -68,14 +82,15 @@ export type CompanyInput = {
   location: string
 }
 
+/** Mirrors the contacts table in the backend. */
 export type Contact = {
   id: string
   companyId: string
   name: string
-  designation: string
-  email: string
-  linkedinUrl?: string
-  notes?: string
+  designation: string | null
+  email: string | null
+  linkedinUrl: string | null
+  notes: string | null
   createdAt: string
 }
 
@@ -91,20 +106,41 @@ export type ActivityType =
 
 export type Activity = {
   id: string
-  applicationId?: string
-  companyId?: string
+  applicationId: string | null
+  companyId: string | null
   type: ActivityType
   title: string
-  description?: string
+  description: string | null
   occurredAt: string
 }
 
+/** A follow-up record returned by the API, with its application joined in. */
+export type FollowUpRecord = {
+  id: string
+  applicationId: string
+  dueAt: string
+  completedAt: string | null
+  notes: string | null
+  createdAt: string
+  application: Application & { company: Company | null }
+}
+
 export type FollowUpView = {
+  id: string
   application: ApplicationView
   dueAt: Date
   priority: Priority
   overdue: boolean
   dueToday: boolean
+}
+
+export type CompletedFollowUp = {
+  id: string
+  applicationId: string
+  companyName: string
+  role: string
+  dueAt: string
+  completedAt: string
 }
 
 export type DashboardStats = {
@@ -119,6 +155,9 @@ export type DashboardStats = {
   awaitingReply: number
   followUpsDue: number
   followUpsOverdue: number
+  followUpsToday: number
+  followUpsScheduled: number
+  stageCounts: Record<ApplicationStatus, number>
 }
 
 export type ViewMode = "table" | "board"

@@ -76,6 +76,7 @@ export const DEFAULT_CURRENCY = "INR"
 export const NAV_ITEMS = [
   { label: "Overview", to: "/dashboard", icon: "LayoutDashboard" },
   { label: "Applications", to: "/applications", icon: "BriefcaseBusiness" },
+  { label: "Resumes", to: "/resumes", icon: "FileText" },
   { label: "Companies", to: "/companies", icon: "Building2" },
   { label: "Contacts", to: "/contacts", icon: "Users" },
   { label: "Follow-ups", to: "/follow-ups", icon: "CalendarClock" },
@@ -88,9 +89,9 @@ export const SECONDARY_NAV_ITEMS = [
 export const PAGE_SIZE = 10
 
 export const DEFAULT_PROFILE = {
-  name: "Rohan",
-  email: "rohan@example.com",
-  headline: "CS student · internship search",
+  name: "Rahul",
+  email: "rahulpedapudi.01@gmail.com",
+  headline: "CS student",
 }
 
 export const API_BASE = import.meta.env.VITE_API_URL ?? "/api"

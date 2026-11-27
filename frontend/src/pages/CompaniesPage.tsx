@@ -23,13 +23,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useWorkspaceData } from "@/hooks/use-workspace-data"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useContacts } from "@/hooks/use-contacts"
 import { formatNumber, hostnameFromUrl, pluralize } from "@/lib/format"
 import type { Company } from "@/types"
 
 export function CompaniesPage() {
   const workspace = useWorkspaceData()
-  const contacts = useWorkspaceStore((state) => state.contacts)
+  const { contacts } = useContacts()
   const [search, setSearch] = useState("")
   const [industry, setIndustry] = useState("")
   const [location, setLocation] = useState("")

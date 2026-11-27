@@ -189,7 +189,7 @@ export function FollowUpsPage() {
           {data.completed.length > 0 && (
             <SectionCard
               title="Completed"
-              description="Local history for this browser"
+              description="A record of follow-ups you've marked done"
               noPadding
             >
               <div className="divide-y divide-border">

@@ -6,19 +6,24 @@ import {
   Mail,
   Pencil,
   Plus,
+  Trash,
   Users,
 } from "lucide-react"
 import { LinkedInIcon } from "@/components/common/linkedin-icon"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import { SectionCard } from "@/components/common/section-card"
 import { CompanyMark } from "@/components/common/company-mark"
 import { EmptyState } from "@/components/common/empty-state"
 import { ErrorState } from "@/components/common/data-state"
+import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { StatusBadge } from "@/components/applications/status-badge"
 import { CompanyFormDialog } from "@/components/companies/company-form-dialog"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useWorkspaceData } from "@/hooks/use-workspace-data"
+import {
+  useCompanyMutations,
+  useWorkspaceData,
+} from "@/hooks/use-workspace-data"
 import { useContacts } from "@/hooks/use-contacts"
 import { useUIStore } from "@/stores/use-ui-store"
 import {
@@ -33,12 +38,13 @@ import type { ApplicationStatus } from "@/types"
 
 export function CompanyDetailsPage() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const workspace = useWorkspaceData()
+  const { remove: removeCompany } = useCompanyMutations()
   const { contacts } = useContacts()
-  const openApplicationForm = useUIStore(
-    (state) => state.openApplicationForm
-  )
+  const openApplicationForm = useUIStore((state) => state.openApplicationForm)
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const company = workspace.companies.find((item) => item.id === id)
   const companyApplications = useMemo(
@@ -73,7 +79,7 @@ export function CompanyDetailsPage() {
 
   if (!company) {
     return (
-      <div className="space-y-4 page-enter">
+      <div className="page-enter space-y-4">
         <Link
           to="/companies"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
@@ -110,7 +116,7 @@ export function CompanyDetailsPage() {
     : null
 
   return (
-    <div className="space-y-4 page-enter">
+    <div className="page-enter space-y-4">
       <Link
         to="/companies"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -152,6 +158,12 @@ export function CompanyDetailsPage() {
             <Pencil className="size-3.5" />
             Edit company
           </Button>
+
+          <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <Trash className="size-3.5" />
+            Delete
+          </Button>
+
           <Button
             onClick={() =>
               openApplicationForm({ defaultCompanyId: company.id })
@@ -170,7 +182,10 @@ export function CompanyDetailsPage() {
         />
         <CompanyMetric label="Active" value={String(activeCount)} />
         <CompanyMetric label="Interviews" value={String(interviewCount)} />
-        <CompanyMetric label="Contacts" value={String(companyContacts.length)} />
+        <CompanyMetric
+          label="Contacts"
+          value={String(companyContacts.length)}
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]">
@@ -253,7 +268,8 @@ export function CompanyDetailsPage() {
               variant="ghost"
               size="sm"
               className="h-7 px-2 text-xs"
-              nativeButton={false} render={<Link to={`/contacts?company=${company.id}&new=1`} />}
+              nativeButton={false}
+              render={<Link to={`/contacts?company=${company.id}&new=1`} />}
             >
               <Plus className="size-3.5" />
               Add
@@ -273,9 +289,7 @@ export function CompanyDetailsPage() {
                   variant="outline"
                   size="sm"
                   nativeButton={false}
-                  render={
-                    <Link to={`/contacts?company=${company.id}&new=1`} />
-                  }
+                  render={<Link to={`/contacts?company=${company.id}&new=1`} />}
                 >
                   Add a contact
                 </Button>
@@ -295,13 +309,15 @@ export function CompanyDetailsPage() {
                           {contact.name}
                         </p>
                         <div className="flex shrink-0 gap-1">
-                          <a
-                            href={`mailto:${contact.email}`}
-                            aria-label={`Email ${contact.name}`}
-                            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          >
-                            <Mail className="size-3.5" />
-                          </a>
+                          {contact.email && (
+                            <a
+                              href={`mailto:${contact.email}`}
+                              aria-label={`Email ${contact.name}`}
+                              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                              <Mail className="size-3.5" />
+                            </a>
+                          )}
                           {contact.linkedinUrl && (
                             <a
                               href={contact.linkedinUrl}
@@ -316,11 +332,13 @@ export function CompanyDetailsPage() {
                         </div>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        {contact.designation}
+                        {contact.designation || "Contact"}
                       </p>
-                      <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                        {contact.email}
-                      </p>
+                      {contact.email && (
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                          {contact.email}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -334,6 +352,26 @@ export function CompanyDetailsPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         company={company}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete this company?"
+        description={`${company.name} and every application and contact attached to it will be permanently deleted.`}
+        confirmLabel="Delete company"
+        destructive
+        pending={removeCompany.isPending}
+        onConfirm={async () => {
+          try {
+            await removeCompany.mutateAsync(company.id)
+            setDeleteOpen(false)
+            navigate("/companies")
+          } catch {
+            // The mutation surfaces the error through React Query; keep the
+            // dialog open so the user can retry.
+          }
+        }}
       />
     </div>
   )

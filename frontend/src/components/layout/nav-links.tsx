@@ -2,6 +2,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CalendarClock,
+  FileText,
   LayoutDashboard,
   Settings,
   Users,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils"
 const iconMap: Record<string, LucideIcon> = {
   LayoutDashboard,
   BriefcaseBusiness,
+  FileText,
   Building2,
   Users,
   CalendarClock,

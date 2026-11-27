@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import {
   ArrowLeft,
   BriefcaseBusiness,
   Check,
   ExternalLink,
+  FileText,
   Mail,
   NotebookPen,
   Pencil,
@@ -31,8 +32,9 @@ import {
   useApplicationMutations,
 } from "@/hooks/use-workspace-data"
 import { useContacts } from "@/hooks/use-contacts"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useActivities } from "@/hooks/use-activities"
 import { useUIStore } from "@/stores/use-ui-store"
+import { resumeFileUrl } from "@/services/resumes"
 import {
   formatDate,
   formatDueLabel,
@@ -53,25 +55,16 @@ export function ApplicationDetailsPage() {
     useApplication(id)
   const mutations = useApplicationMutations()
   const { contacts } = useContacts()
-  const activities = useWorkspaceStore((state) => state.activities)
-  const openApplicationForm = useUIStore(
-    (state) => state.openApplicationForm
-  )
+  const activitiesQuery = useActivities({
+    applicationId: id,
+    enabled: Boolean(id),
+  })
+  const openApplicationForm = useUIStore((state) => state.openApplicationForm)
   const [activityOpen, setActivityOpen] = useState(false)
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const applicationActivities = useMemo(
-    () =>
-      activities
-        .filter((activity) => activity.applicationId === id)
-        .sort(
-          (a, b) =>
-            (parseDateValue(b.occurredAt)?.getTime() ?? 0) -
-            (parseDateValue(a.occurredAt)?.getTime() ?? 0)
-        ),
-    [activities, id]
-  )
+  const applicationActivities = activitiesQuery.data ?? []
 
   if (isError) {
     return (
@@ -90,7 +83,7 @@ export function ApplicationDetailsPage() {
 
   if (!application) {
     return (
-      <div className="space-y-4 page-enter">
+      <div className="page-enter space-y-4">
         <PageHeader
           title="Application not found"
           description="It may have been removed from this browser, or the link is out of date."
@@ -128,7 +121,7 @@ export function ApplicationDetailsPage() {
     : null
 
   return (
-    <div className="space-y-4 page-enter">
+    <div className="page-enter space-y-4">
       <Link
         to="/applications"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -165,6 +158,21 @@ export function ApplicationDetailsPage() {
                   <span>{application.workMode}</span>
                 </>
               )}
+              {application.resume && (
+                <>
+                  <span className="h-3 w-px bg-border" />
+                  <a
+                    href={resumeFileUrl(application.resume.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
+                    title={`Resume used: ${application.resume.fileName}`}
+                  >
+                    <FileText className="size-3.5" />
+                    {application.resume.label}
+                  </a>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -191,9 +199,7 @@ export function ApplicationDetailsPage() {
               variant="outline"
               size="sm"
               nativeButton={false}
-              render={
-                <a href={postingUrl} target="_blank" rel="noreferrer" />
-              }
+              render={<a href={postingUrl} target="_blank" rel="noreferrer" />}
             >
               <ExternalLink className="size-3.5" />
               Posting
@@ -230,10 +236,7 @@ export function ApplicationDetailsPage() {
             application.jobType
           )}
         />
-        <Metric
-          label="Source"
-          value={normalizeSource(application.source)}
-        />
+        <Metric label="Source" value={normalizeSource(application.source)} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]">
@@ -331,20 +334,24 @@ export function ApplicationDetailsPage() {
                             {contact.name}
                           </p>
                           <div className="flex items-center gap-1">
-                            <IconButton
-                              label={`Email ${contact.name}`}
-                              onClick={() =>
-                                window.location.assign(`mailto:${contact.email}`)
-                              }
-                            >
-                              <Mail className="size-3.5" />
-                            </IconButton>
+                            {contact.email && (
+                              <IconButton
+                                label={`Email ${contact.name}`}
+                                onClick={() =>
+                                  window.location.assign(
+                                    `mailto:${contact.email}`
+                                  )
+                                }
+                              >
+                                <Mail className="size-3.5" />
+                              </IconButton>
+                            )}
                             {contact.linkedinUrl && (
                               <IconButton
                                 label={`Open ${contact.name} on LinkedIn`}
                                 onClick={() =>
                                   window.open(
-                                    contact.linkedinUrl,
+                                    contact.linkedinUrl ?? undefined,
                                     "_blank",
                                     "noopener,noreferrer"
                                   )
@@ -356,7 +363,7 @@ export function ApplicationDetailsPage() {
                           </div>
                         </div>
                         <p className="text-[11px] text-muted-foreground">
-                          {contact.designation}
+                          {contact.designation || "Contact"}
                         </p>
                         {contact.email && (
                           <a
@@ -381,7 +388,11 @@ export function ApplicationDetailsPage() {
 
           <SectionCard
             title="Activity"
-            description="Every note, email and status change in one history"
+            description={
+              activitiesQuery.isLoading
+                ? "Loading the history for this application"
+                : "Every note, email and status change in one history"
+            }
             action={
               <Button
                 variant="outline"
@@ -432,8 +443,7 @@ export function ApplicationDetailsPage() {
                           : "text-muted-foreground"
                       )}
                     >
-                      {formatDueLabel(followUpDate)}.{" "}
-                      {formatDate(followUpDate)}
+                      {formatDueLabel(followUpDate)}. {formatDate(followUpDate)}
                     </p>
                   </div>
                   <PriorityDot
@@ -533,7 +543,8 @@ export function ApplicationDetailsPage() {
                   variant="outline"
                   size="sm"
                   className="mt-3 w-full"
-                  nativeButton={false} render={<Link to={`/companies/${company.id}`} />}
+                  nativeButton={false}
+                  render={<Link to={`/companies/${company.id}`} />}
                 >
                   View company
                 </Button>
@@ -547,6 +558,24 @@ export function ApplicationDetailsPage() {
               <InfoRow
                 label="Work mode"
                 value={application.workMode ?? "Not specified"}
+              />
+              <InfoRow
+                label="Resume"
+                value={
+                  application.resume ? (
+                    <a
+                      href={resumeFileUrl(application.resume.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-foreground hover:underline"
+                    >
+                      <FileText className="size-3.5" />
+                      {application.resume.label}
+                    </a>
+                  ) : (
+                    "Not linked"
+                  )
+                }
               />
               <InfoRow
                 label="Compensation"
@@ -600,7 +629,7 @@ export function ApplicationDetailsPage() {
         title="Delete this application?"
         description={`${application.role} at ${
           company?.name ?? "this company"
-        } will be hidden from Ladder in this browser. The API does not expose a delete endpoint yet, so the database record stays in place.`}
+        } will be deleted along with its follow-ups and activity history.`}
         confirmLabel="Delete application"
         destructive
         pending={mutations.remove.isPending}
@@ -639,7 +668,7 @@ function Metric({
   )
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-2.5">
       <dt className="text-[11px] text-muted-foreground">{label}</dt>
@@ -650,7 +679,11 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 function DetailsSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading application">
+    <div
+      className="space-y-4"
+      aria-busy="true"
+      aria-label="Loading application"
+    >
       <Skeleton className="h-3 w-24" />
       <div className="flex items-center gap-3">
         <Skeleton className="size-11 rounded-lg" />

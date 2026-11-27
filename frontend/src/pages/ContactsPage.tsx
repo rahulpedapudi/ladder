@@ -24,15 +24,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useContacts } from "@/hooks/use-contacts"
-import { useWorkspaceStore } from "@/stores/use-workspace-store"
+import { useContacts, useContactMutations } from "@/hooks/use-contacts"
 import { toast } from "sonner"
 import { formatNumber, getInitials, pluralize } from "@/lib/format"
 import type { Contact } from "@/types"
 
 export function ContactsPage() {
   const { contacts, companies } = useContacts()
-  const deleteContact = useWorkspaceStore((state) => state.deleteContact)
+  const { remove: removeContact } = useContactMutations()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryCompany = searchParams.get("company") ?? ""
   const [search, setSearch] = useState("")
@@ -65,9 +64,9 @@ export function ContactsPage() {
     return contacts.filter((contact) => {
       if (company && contact.companyId !== company) return false
       if (term) {
-        const haystack = `${contact.name} ${contact.designation} ${
+        const haystack = `${contact.name} ${contact.designation ?? ""} ${
           contact.company?.name ?? ""
-        } ${contact.email}`.toLowerCase()
+        } ${contact.email ?? ""}`.toLowerCase()
         if (!haystack.includes(term)) return false
       }
       return true
@@ -109,7 +108,7 @@ export function ContactsPage() {
           new Set(contacts.map((contact) => contact.companyId)).size,
           "company",
           "companies"
-        )}. Contact details are stored locally in this browser.`}
+        )}.`}
         actions={
           <Button onClick={openCreate} disabled={companies.length === 0}>
             <Plus className="size-3.5" />
@@ -209,7 +208,7 @@ export function ContactsPage() {
                     {contact.name}
                   </p>
                   <p className="truncate text-[11px] text-muted-foreground">
-                    {contact.designation}
+                    {contact.designation || "Contact"}
                   </p>
                 </div>
                 <DropdownMenu>
@@ -257,13 +256,17 @@ export function ContactsPage() {
               )}
 
               <div className="mt-auto flex items-center gap-3 border-t border-border pt-3 text-[11px]">
-                <a
-                  href={`mailto:${contact.email}`}
-                  className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Mail className="size-3.5 shrink-0" />
-                  <span className="truncate">{contact.email}</span>
-                </a>
+                {contact.email ? (
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <Mail className="size-3.5 shrink-0" />
+                    <span className="truncate">{contact.email}</span>
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">No email</span>
+                )}
                 {contact.linkedinUrl && (
                   <a
                     href={contact.linkedinUrl}
@@ -299,18 +302,26 @@ export function ContactsPage() {
         title="Delete this contact?"
         description={
           deleteTarget
-            ? `${deleteTarget.name} will be removed from this browser. Contact records are local-only until the API adds contact endpoints.`
+            ? `${deleteTarget.name} will be permanently removed from your contacts.`
             : ""
         }
         confirmLabel="Delete contact"
         destructive
-        onConfirm={() => {
+        pending={removeContact.isPending}
+        onConfirm={async () => {
           if (!deleteTarget) return
-          deleteContact(deleteTarget.id)
-          toast.success("Contact deleted", {
-            description: deleteTarget.name,
-          })
-          setDeleteTarget(null)
+          try {
+            await removeContact.mutateAsync(deleteTarget.id)
+            toast.success("Contact deleted", {
+              description: deleteTarget.name,
+            })
+            setDeleteTarget(null)
+          } catch (error) {
+            toast.error("Couldn't delete contact", {
+              description:
+                error instanceof Error ? error.message : "Something went wrong.",
+            })
+          }
         }}
       />
     </div>
