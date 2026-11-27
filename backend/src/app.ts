@@ -5,6 +5,7 @@ import express, {
   type Response,
 } from "express";
 import { router as activityRouter } from "./modules/activities/activity.routes";
+import { router as agentRouter } from "./modules/agent/agent.routes";
 import { router as applicationRouter } from "./modules/applications/application.routes";
 import { router as companyRouter } from "./modules/companies/company.routes";
 import { router as contactRouter } from "./modules/contacts/contact.routes";
@@ -40,6 +41,7 @@ app.use("/activities", activityRouter);
 app.use("/follow-ups", followUpRouter);
 app.use("/resumes", resumeRouter);
 app.use("/dashboard", dashboardRouter);
+app.use("/agent", agentRouter);
 
 app.get("/health", (_req: Request, res: Response) => {
   res.status(200).send({ success: true, data: { status: "ok" } });
