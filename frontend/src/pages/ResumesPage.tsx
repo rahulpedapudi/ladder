@@ -1,5 +1,12 @@
 import { useMemo, useRef, useState } from "react"
-import { FileText, MoreHorizontal, Pencil, Plus, X } from "lucide-react"
+import {
+  ExternalLink,
+  FileText,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  X,
+} from "lucide-react"
 import { PageHeader } from "@/components/common/page-header"
 import { SearchInput } from "@/components/common/search-input"
 import { EmptyState } from "@/components/common/empty-state"
@@ -24,14 +31,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useResumesQuery, useResumeMutations } from "@/hooks/use-resumes"
 import { resumeFileUrl } from "@/services/resumes"
-import { formatDate, formatNumber, pluralize } from "@/lib/format"
+import { ResumePdfDialog } from "@/components/resumes/resume-pdf-dialog"
+import { formatDate, formatBytes, formatNumber, pluralize } from "@/lib/format"
 import type { Resume } from "@/types"
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 type UploadDialogProps = {
   open: boolean
@@ -223,6 +225,7 @@ export function ResumesPage() {
   const [uploadOpen, setUploadOpen] = useState(false)
   const [renaming, setRenaming] = useState<Resume | null>(null)
   const [deleting, setDeleting] = useState<Resume | null>(null)
+  const [viewing, setViewing] = useState<Resume | null>(null)
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -336,15 +339,20 @@ export function ResumesPage() {
                 {filtered.map((resume) => (
                   <tr
                     key={resume.id}
-                    className="border-b border-border text-[12px] transition-colors last:border-0 hover:bg-muted/30"
+                    className="group/row border-b border-border text-[12px] transition-colors last:border-0 hover:bg-muted/30"
                   >
                     <td className="py-2.5 pr-3 pl-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-muted-foreground">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(resume)}
+                        className="flex w-full items-center gap-2.5 text-left"
+                        title={`Preview ${resume.label}`}
+                      >
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-muted-foreground transition-colors group-hover/row:border-foreground/20">
                           <FileText className="size-4" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block truncate font-medium">
+                          <span className="block truncate font-medium hover:underline">
                             {resume.label}
                           </span>
                           <span className="block truncate text-[10px] text-muted-foreground">
@@ -352,7 +360,7 @@ export function ResumesPage() {
                             {resume.notes ? ` · ${resume.notes}` : ""}
                           </span>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td className="tnum py-2.5 pr-3 text-muted-foreground">
                       {formatDate(resume.createdAt)}
@@ -386,12 +394,18 @@ export function ResumesPage() {
                             Rename
                           </DropdownMenuItem>
                           <DropdownMenuItem
+                            onSelect={() => setViewing(resume)}
+                          >
+                            <FileText className="size-3.5" />
+                            Preview
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
                             onSelect={() =>
                               window.open(resumeFileUrl(resume.id), "_blank")
                             }
                           >
-                            <FileText className="size-3.5" />
-                            View PDF
+                            <ExternalLink className="size-3.5" />
+                            Open in new tab
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             variant="destructive"
@@ -411,6 +425,10 @@ export function ResumesPage() {
       )}
 
       <ResumeUploadDialog open={uploadOpen} onOpenChange={setUploadOpen} />
+      <ResumePdfDialog
+        resume={viewing}
+        onOpenChange={(open) => !open && setViewing(null)}
+      />
       <ResumeRenameDialog
         resume={renaming}
         onOpenChange={(open) => !open && setRenaming(null)}

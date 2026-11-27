@@ -83,6 +83,7 @@ export const NAV_ITEMS = [
 ] as const
 
 export const SECONDARY_NAV_ITEMS = [
+  { label: "Assistant", to: "/assistant", icon: "Sparkles" },
   { label: "Settings", to: "/settings", icon: "Settings" },
 ] as const
 

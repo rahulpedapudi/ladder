@@ -47,6 +47,11 @@ const SettingsPage = lazy(() =>
     default: module.SettingsPage,
   }))
 )
+const AssistantPage = lazy(() =>
+  import("@/pages/AssistantPage").then((module) => ({
+    default: module.AssistantPage,
+  }))
+)
 const NotFoundPage = lazy(() =>
   import("@/pages/NotFoundPage").then((module) => ({
     default: module.NotFoundPage,
@@ -70,6 +75,7 @@ export function App() {
         <Route path="/contacts" element={<ContactsPage />} />
         <Route path="/follow-ups" element={<FollowUpsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/assistant" element={<AssistantPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -162,6 +162,24 @@ export type DashboardStats = {
 
 export type ViewMode = "table" | "board"
 
+export type AgentStep = {
+  tool: string
+  args: Record<string, unknown>
+  ok: boolean
+}
+
+export type AgentReply = {
+  reply: string
+  steps: AgentStep[]
+}
+
+export type ChatMessage = {
+  id: string
+  role: "user" | "assistant"
+  content: string
+  steps?: AgentStep[]
+}
+
 export type UserProfile = {
   name: string
   email: string

@@ -5,6 +5,7 @@ import {
   FileText,
   LayoutDashboard,
   Settings,
+  Sparkles,
   Users,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -25,6 +26,7 @@ const iconMap: Record<string, LucideIcon> = {
   Users,
   CalendarClock,
   Settings,
+  Sparkles,
 }
 
 type NavLinksProps = {

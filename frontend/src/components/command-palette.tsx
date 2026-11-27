@@ -9,6 +9,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Sun,
   Users,
   BriefcaseBusiness,
@@ -152,6 +153,13 @@ export function CommandPalette() {
             >
               <CalendarClock className="size-4 text-muted-foreground" />
               Follow-ups
+            </CommandItem>
+            <CommandItem
+              value="assistant ai agent chat copilot"
+              onSelect={() => run(() => navigate("/assistant"))}
+            >
+              <Sparkles className="size-4 text-muted-foreground" />
+              Assistant
             </CommandItem>
             <CommandItem
               value="settings preferences"
