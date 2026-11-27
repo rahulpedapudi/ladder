@@ -1,13 +1,14 @@
 export type PostApplicationBody = {
   companyId: string;
   role: string;
-  jobUrl: string;
+  jobUrl?: string | null;
   jobType: string;
-  salary: number;
+  workMode?: string | null;
+  salary?: number | null;
   status: string;
-  source: string;
-  followUpAt: string;
-  notes: string;
+  source?: string | null;
+  followUpAt?: string | null;
+  notes?: string | null;
 };
 
 export type PatchApplicationParams = {
@@ -19,9 +20,14 @@ export type PatchApplicationBody = {
   role?: string;
   jobUrl?: string;
   jobType?: string;
+  workMode?: string;
   salary?: number;
   status?: string;
   source?: string;
   followUpAt?: string;
   notes?: string;
+};
+
+export type DeleteApplicationParams = {
+  id: string;
 };

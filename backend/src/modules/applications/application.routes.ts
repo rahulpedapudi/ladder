@@ -1,5 +1,7 @@
 import { Router } from "express";
 import {
+  deleteApplication,
+  getApplication,
   getApplications,
   patchApplication,
   postApplication,
@@ -8,5 +10,7 @@ import {
 export const router = Router();
 
 router.get("/", getApplications);
+router.get("/:id", getApplication);
 router.post("/", postApplication);
 router.patch("/:id", patchApplication);
+router.delete("/:id", deleteApplication);

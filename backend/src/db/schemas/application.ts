@@ -1,5 +1,6 @@
 import { text, sqliteTable, integer } from "drizzle-orm/sqlite-core";
 import { companyTable } from "./company";
+import { resumeTable } from "./resume";
 import { sql } from "drizzle-orm";
 
 export const applicationTable = sqliteTable("applications", {
@@ -16,25 +17,36 @@ export const applicationTable = sqliteTable("applications", {
 
   jobUrl: text("job_url"),
 
-  // intern, full time, contract
-  jobType: text("job_type").notNull(),
+  jobType: text("job_type", {
+    enum: ["internship", "full-time", "contract"],
+  }).notNull(),
 
-  // hybrid, remote, offline
-  workMode: text("work_mode").notNull(),
+  workMode: text("work_mode", {
+    enum: ["hybrid", "remote", "on-site"],
+  }),
 
   salary: integer("salary"),
 
   currency: text("currency").default("INR").notNull(),
 
-  status: text("status").notNull(),
+  status: text("status", {
+    enum: ["saved", "applied", "interview", "screening", "rejected", "offer"],
+  }).notNull(),
 
-  source: text("source").notNull(),
+  source: text("source", {
+    enum: ["career-page", "linkedin", "referral", "cold-email", "other"],
+  }),
 
   appliedAt: text("applied_at")
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
 
-  followUpAt: text("follow_up_at").notNull(),
+  followUpAt: text("follow_up_at"),
+
+  // Version of the resume that was sent for this application
+  resumeId: text("resume_id").references(() => resumeTable.id, {
+    onDelete: "set null",
+  }),
 
   notes: text("notes"),
 });

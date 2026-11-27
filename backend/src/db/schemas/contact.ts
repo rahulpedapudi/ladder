@@ -1,4 +1,5 @@
-import { text, sqliteTable, integer } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { companyTable } from "./company";
 
 export const contactTable = sqliteTable("contacts", {
@@ -12,11 +13,15 @@ export const contactTable = sqliteTable("contacts", {
 
   name: text("name").notNull(),
 
-  designation: text("designation").notNull(),
+  designation: text("designation"),
 
-  email: text("email").notNull(),
+  email: text("email"),
 
-  linkedInUrl: text("linkedin_url"),
+  linkedinUrl: text("linkedin_url"),
 
   notes: text("notes"),
+
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(CURRENT_TIMESTAMP)`),
 });

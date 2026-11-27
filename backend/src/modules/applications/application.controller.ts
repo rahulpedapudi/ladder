@@ -1,60 +1,66 @@
 import { type Request, type Response } from "express";
+import { handleControllerError } from "../../lib/errors";
 import {
   getAllApplications,
+  getApplicationById,
   insertApplication,
+  parseApplicationQuery,
+  removeApplication,
   updateApplication,
 } from "./application.service";
-import type {
-  PatchApplicationBody,
-  PatchApplicationParams,
-  PostApplicationBody,
-} from "./application.types";
 
 export const getApplications = async (req: Request, res: Response) => {
   try {
-    const applications = await getAllApplications();
-
-    res.status(200).send({ success: true, data: applications });
+    const { data, meta } = await getAllApplications(
+      parseApplicationQuery(req.query as Record<string, unknown>),
+    );
+    res.status(200).send({ success: true, data, meta });
   } catch (error) {
-    console.log("Something Went Wrong... " + error);
-    res
-      .status(500)
-      .send({ success: false, error: "Failed to fetch applications" });
+    handleControllerError(res, error, "Failed to fetch applications");
   }
 };
 
-export const postApplication = async (
-  req: Request<{}, {}, PostApplicationBody>,
+export const getApplication = async (
+  req: Request<{ id: string }>,
   res: Response,
 ) => {
   try {
-    const insertedId = await insertApplication(req.body);
-    res
-      .status(201)
-      .send({ success: true, message: "Inserted", id: insertedId });
-  } catch (e) {
-    console.log("Something Went Wrong... " + e);
-    res
-      .status(500)
-      .send({ success: false, error: "Failed to Insert application" });
+    const application = await getApplicationById(req.params.id);
+    res.status(200).send({ success: true, data: application });
+  } catch (error) {
+    handleControllerError(res, error, "Failed to fetch application");
+  }
+};
+
+export const postApplication = async (req: Request, res: Response) => {
+  try {
+    const id = await insertApplication(req.body);
+    res.status(201).send({ success: true, data: { id } });
+  } catch (error) {
+    handleControllerError(res, error, "Failed to insert application");
   }
 };
 
 export const patchApplication = async (
-  req: Request<PatchApplicationParams, {}, PatchApplicationBody>,
+  req: Request<{ id: string }>,
   res: Response,
 ) => {
   try {
-    const { id } = req.params;
+    const updated = await updateApplication(req.params.id, req.body);
+    res.status(200).send({ success: true, data: updated });
+  } catch (error) {
+    handleControllerError(res, error, "Failed to update application");
+  }
+};
 
-    const updated = await updateApplication(id, req.body);
-    res
-      .status(201)
-      .send({ success: "true", message: "Updated", data: updated });
-  } catch (e) {
-    console.log("Something Went Wrong... " + e);
-    res
-      .status(500)
-      .send({ success: false, error: "Failed to update application" });
+export const deleteApplication = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  try {
+    const id = await removeApplication(req.params.id);
+    res.status(200).send({ success: true, data: { id } });
+  } catch (error) {
+    handleControllerError(res, error, "Failed to delete application");
   }
 };
